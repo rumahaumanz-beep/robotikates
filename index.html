@@ -282,11 +282,11 @@
   </div>
   <script>
     /* ===== PENGATURAN ===== */
-    const CFG = { URL: 'https://script.google.com/macros/s/AKfycbwJ2vVm82UeGQt2r7qf0X8kgPglx7w8Kh_W96fw1VmWm2uuzG7K5LHShXpHP15qXSniJA/exec', PER: 10, MENIT: 5, MAXV: 3 };
+    const CFG = { URL: 'https://script.google.com/macros/s/AKfycbwJ1qkcjo7iYVkhwMvIEsCWw_A0iIMupK6n6MhTOOgM3o3Uly-H1nlJtXY16wc2oJSTmA/exec', PER: 10, MENIT: 5, MAXV: 3 };
     const RN = ['Ruang Sirkuit', 'Ruang Kode', 'Ruang Sensor', 'Ruang Rakit', 'Ruang Project'];
     /* ======================= */
     const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const S = { nama: '', sesi: '', soal: [], stage: 0, idx: 0, scene: 'lobi', exam: false, done: false, skor: 0, streak: 0, viol: 0, fs: false, lock: 0 };
+    const S = { ans: new Set(), pass: '', nama: '', sesi: '', soal: [], stage: 0, idx: 0, scene: 'lobi', exam: false, done: false, skor: 0, streak: 0, viol: 0, fs: false, lock: 0 };
     const api = d => fetch(CFG.URL, { method: 'POST', body: JSON.stringify(d) }).then(r => r.json());
     const W = 960, H = 540, cv = $('cv'), g = cv.getContext('2d');
     const P = { x: 480, y: 460, tx: null, ty: null, st: 0 }; const K = {};
@@ -297,21 +297,28 @@
     function hud() { $('hud').style.display = 'block'; $('hud').textContent = '👤 ' + S.nama + '   ⭐ ' + S.skor + (S.streak > 1 ? '   🔥x' + S.streak : '') }
 
     /* ===== LOGIN ===== */
-    function login() {
+    function login(msg) {
       card(`<h1>🤖 ROBO ACADEMY</h1><p style="text-align:center;margin:0">Asesmen Sumatif Robotika · Fase E (Kelas X)</p>
-<p class="big">🏫</p><small>Masukkan <b>nama asli (nama lengkap)</b> sesuai absen. Nama palsu tidak dihitung.</small>
-<input id="nm" maxlength="40" placeholder="Nama lengkap" autocomplete="off">
+<p class="big">🏫</p><small>Masuk dengan <b>nama</b> dan <b>password</b> dari gurumu. Kalau keluar atau terputus, login lagi lalu <b>lanjutkan</b> dari soal terakhir (waktu ruangan tetap berjalan).</small>
+<input id="nm" maxlength="40" placeholder="Nama lengkap" autocomplete="off"><input id="pw" type="password" maxlength="30" placeholder="Password" autocomplete="off">
+<p style="color:#ff5c7a;margin:2px;min-height:18px">${esc(msg || '')}</p>
 <small>⚠️ Selama ujian: klik kanan dikunci, pindah tab/keluar layar penuh akan <b>dicatat</b>. ${CFG.MAXV} pelanggaran = ujian dihentikan.</small><br>
 <button class="btn" style="width:100%" onclick="mulai()">🚀 Masuk Dunia Robo</button>`)
     }
     async function mulai() {
-      const n = $('nm').value.trim().replace(/\s+/g, ' ');
-      if (n.length < 3 || !/^[A-Za-z .,'-]+$/.test(n)) { return toast('Tulis nama asli dengan huruf (min. 3 karakter)') }
-      S.nama = n; try { await document.documentElement.requestFullscreen(); S.fs = true } catch (e) { S.fs = false }
-      card('<h1>⏳</h1><p style="text-align:center">Memuat soal dari database…</p>');
-      try { const r = await fetch(CFG.URL).then(r => r.json()); S.soal = r.soal; if (!S.soal || !S.soal.length) throw 0 }
-      catch (e) { return card('<h3>😵 Gagal terhubung ke spreadsheet</h3><p>Periksa internet atau URL Web App pada CFG.URL.</p><button class="btn" onclick="mulai()">Coba lagi</button>') }
-      closeOv(); hud(); S.pid = Math.random().toString(36).slice(2, 8); beat(); setInterval(beat, 7000); toast('Jalan ke pintu bercahaya ➜ Kelas XI RPL (WASD / sentuh layar)'); loop()
+      const n = $('nm').value.trim().replace(/\s+/g, ' '), pw = $('pw').value.trim();
+      if (n.length < 3 || !pw) return toast('Isi nama dan password');
+      try { await document.documentElement.requestFullscreen(); S.fs = true } catch (e) { S.fs = false }
+      card('<h1>⏳</h1><p style="text-align:center">Memeriksa akun…</p>');
+      let r; try { r = await api({ aksi: 'login', nama: n, pass: pw }) } catch (e) { return login('Gagal terhubung. Periksa internet.') }
+      if (r.error) { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return login(r.error) }
+      S.nama = r.nama; S.pass = pw;
+      try { const q = await fetch(CFG.URL).then(r => r.json()); S.soal = q.soal; if (!S.soal || !S.soal.length) throw 0 }
+      catch (e) { return card('<h3>😵 Gagal memuat soal</h3><p>Periksa internet atau URL Web App pada CFG.URL.</p><button class="btn" onclick="login()">Coba lagi</button>') }
+      if (r.sesi && r.status !== 'Mengerjakan') { S.sesi = r.sesi; return selesai(r.status) }
+      closeOv(); hud(); S.pid = S.nama.toLowerCase(); beat(); setInterval(beat, 7000);
+      if (r.sesi) lanjut(r); else toast('Jalan ke pintu bercahaya ➜ Kelas XI RPL (WASD / sentuh layar)');
+      loop()
     }
 
     /* ===== DUNIA ===== */
@@ -352,7 +359,7 @@
     }
     function update() {
       let dx = (K.d || K.ArrowRight ? 1 : 0) - (K.a || K.ArrowLeft ? 1 : 0), dy = (K.s || K.ArrowDown ? 1 : 0) - (K.w || K.ArrowUp ? 1 : 0), mv = 0;
-      if (S.exam || S.done) { return }
+      if (S.exam || S.done || S.pause) { return }
       if (dx || dy) { P.tx = null; const l = Math.hypot(dx, dy); P.x += dx / l * 4; P.y += dy / l * 4; mv = 1 }
       else if (P.tx != null) { const ax = P.tx - P.x, ay = P.ty - P.y, l = Math.hypot(ax, ay); if (l > 5) { P.x += ax / l * 4; P.y += ay / l * 4; mv = 1 } else P.tx = null }
       P.x = Math.max(30, Math.min(W - 30, P.x)); P.y = Math.max(185, Math.min(H - 40, P.y)); if (mv) P.st += .25;
@@ -368,10 +375,15 @@
     async function masukKelas() {
       if (masuking) return; masuking = true; S.scene = 'kelas'; P.x = 480; P.y = 470; P.tx = null;
       if (!S.sesi) {
-        try { const r = await api({ aksi: 'masuk', nama: S.nama }); if (!r.sesi) throw 0; S.sesi = r.sesi; toast('✅ Kehadiranmu tercatat. Dekati PAPAN SOAL!') }
+        try { const r = await api({ aksi: 'masuk', nama: S.nama, pass: S.pass }); if (!r.sesi) throw 0; S.sesi = r.sesi; toast('✅ Kehadiranmu tercatat. Dekati PAPAN SOAL!') }
         catch (e) { S.scene = 'lobi'; P.y = 300; toast('Gagal mencatat ke spreadsheet, coba masuk lagi') }
       }
       masuking = false
+    }
+    function lanjut(r) {
+      S.sesi = r.sesi; S.scene = 'kelas'; P.x = 480; P.y = 470; S.skor = r.skor || 0; S.viol = r.viol || 0; S.ans = new Set(r.jawab || []); S.stage = Math.max(0, r.stage); hud();
+      if (r.stage < 0) return toast('Dekati PAPAN SOAL untuk mulai ujian');
+      S.pause = 1; card(`<h1>👋 Selamat datang kembali!</h1><p class="big">🔄</p><p style="text-align:center">Kamu sudah menjawab <b>${S.ans.size}</b> soal · Poin <b>${S.skor}</b><br>Waktu ruangan tetap berjalan selama kamu keluar.</p><button class="btn" style="width:100%" onclick="S.pause=0;closeOv();bagian()">▶ Lanjutkan ujian</button>`)
     }
     function loop(t) { update(); draw(t || 0); if (!S.done) requestAnimationFrame(loop) }
     cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); P.tx = (e.clientX - r.left) * W / r.width; P.ty = Math.max(185, (e.clientY - r.top) * H / r.height) });
@@ -388,9 +400,14 @@
     }
     /* ===== UJIAN ===== */
     let tm;
-    function bagian() {
-      if (S.exam) return; S.exam = true; S.q = S.soal.slice(S.stage * CFG.PER, (S.stage + 1) * CFG.PER); S.idx = 0; S.end = Date.now() + CFG.MENIT * 60000;
-      tm = setInterval(tick, 250); showQ()
+    async function bagian() {
+      if (S.exam || S.busy || S.pause || Date.now() < (S.nt || 0)) return; S.busy = 1;
+      let r; try { r = await api({ aksi: 'mulaiBagian', sesi: S.sesi, stage: S.stage }); if (r.error) throw 0 }
+      catch (e) { S.busy = 0; S.nt = Date.now() + 3000; return toast('Gagal memulai ruangan, mencoba lagi…') }
+      S.busy = 0; S.exam = true; S.q = S.soal.slice(S.stage * CFG.PER, (S.stage + 1) * CFG.PER);
+      if (r.sisa <= 0) return akhirBagian(true);
+      S.idx = S.q.findIndex(q => !S.ans.has(q.no)); if (S.idx < 0) return akhirBagian(false);
+      S.end = Date.now() + r.sisa * 1000; clearInterval(tm); tm = setInterval(tick, 250); showQ()
     }
     function tick() {
       const s = Math.max(0, Math.ceil((S.end - Date.now()) / 1000)), e = $('tm');
@@ -411,16 +428,16 @@
       catch (e) { S.lock = 0; bs.forEach(b => b.disabled = false); bs[i].classList.remove('sel'); return toast('Koneksi gagal, pilih lagi') }
       if (!S.exam) return;
       bs.forEach(b => b.classList.remove('sel')); bs['ABCDE'.indexOf(r.kunci)].classList.add('ok');
-      let pts = 0; if (r.benar) { S.streak++; pts = 100 + (q.kat === 'HOTS' ? 50 : 0) + Math.min(S.streak - 1, 5) * 10; S.skor += pts } else { S.streak = 0; bs[i].classList.add('bad') } hud();
+      S.ans.add(q.no); const pts = r.poin || 0; S.skor = r.skor; S.streak = r.streak || 0; if (!r.benar) bs[i].classList.add('bad'); hud();
       $('fb').innerHTML = `<div class="fb ${r.benar ? 'g' : 'r'}"><b>${r.benar ? '✅ Benar! +' + pts + ' poin' : '❌ Kurang tepat. Jawaban: ' + r.kunci}</b><br>💡 ${esc(r.penjelasan)}</div>
  <button class="btn" onclick="nextQ()">${S.idx + 1 < S.q.length ? 'Lanjut ➜' : 'Selesai ruangan ✔'}</button>`
     }
     function nextQ() { if (!S.exam) return; S.idx++; if (S.idx >= S.q.length) { clearInterval(tm); akhirBagian(false) } else showQ() }
     function akhirBagian(habis) {
       S.exam = false; S.stage++; const last = S.stage * CFG.PER >= S.soal.length;
-      if (last) return selesai('Selesai');
+      if (last) return selesai('Selesai'); S.pause = 1;
       card(`<h1>${habis ? '⏰ Waktu ruangan habis' : '🎉 Ruangan selesai!'}</h1><p class="big">🚪</p><p style="text-align:center">Skor sementara: <b>${S.skor}</b><br>Berikutnya: <b>${RN[S.stage] || 'Ruang ' + (S.stage + 1)}</b> (${CFG.MENIT} menit)</p>
- <button class="btn" style="width:100%" onclick="S.exam=false;closeOv();bagian()">Masuk ruangan berikutnya ➜</button>`)
+ <button class="btn" style="width:100%" onclick="S.pause=0;closeOv();bagian()">Masuk ruangan berikutnya ➜</button>`)
     }
     async function selesai(status) {
       if (S.done) return; S.done = true; S.exam = false; clearInterval(tm); if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
