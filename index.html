@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <title>Robo Academy – Asesmen Robotika</title>
+  <style>
+    :root {
+      --card: #1a1f45;
+      --ac: #00e0ff;
+      --ok: #2ee59d;
+      --bad: #ff5c7a;
+      --y: #ffd23f
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none
+    }
+
+    input {
+      -webkit-user-select: text;
+      user-select: text
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at 30% 20%, #27307a, #0f1226 70%)
+    }
+
+    #wrap {
+      position: relative;
+      width: min(100vw, 960px)
+    }
+
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 14px;
+      box-shadow: 0 10px 40px #000a;
+      background: #222;
+      touch-action: none
+    }
+
+    #hud {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #0009;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold
+    }
+
+    #toast {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      background: #000c;
+      border: 1px solid var(--ac);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      opacity: 0;
+      transition: .3s;
+      pointer-events: none;
+      text-align: center;
+      max-width: 90%
+    }
+
+    #toast.on {
+      opacity: 1
+    }
+
+    #warn {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: var(--bad);
+      text-align: center;
+      padding: 12px;
+      font-weight: bold;
+      z-index: 9;
+      transform: translateY(-100%);
+      transition: .3s
+    }
+
+    #warn.on {
+      transform: none
+    }
+
+    .ov {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0a0d24ee;
+      border-radius: 14px;
+      padding: 10px;
+      overflow: auto
+    }
+
+    .ov.hide {
+      display: none
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid #3a4390;
+      border-radius: 16px;
+      padding: 18px;
+      max-width: 660px;
+      width: 100%;
+      box-shadow: 0 0 30px #00e0ff33;
+      max-height: 100%;
+      overflow: auto
+    }
+
+    h1,
+    h3 {
+      margin: 6px 0
+    }
+
+    h1 {
+      color: var(--ac);
+      text-align: center
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 6px
+    }
+
+    .bar {
+      height: 6px;
+      background: #0006;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 10px
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--ac), var(--ok))
+    }
+
+    .story {
+      background: #0004;
+      border-left: 4px solid var(--y);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 8px
+    }
+
+    .chip {
+      background: var(--y);
+      color: #000;
+      border-radius: 10px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: bold
+    }
+
+    .op {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: #262d63;
+      color: #fff;
+      border: 2px solid #3a4390;
+      border-radius: 10px;
+      padding: 9px;
+      margin: 5px 0;
+      font-size: 14px;
+      cursor: pointer
+    }
+
+    .op b {
+      background: var(--ac);
+      color: #000;
+      border-radius: 6px;
+      min-width: 24px;
+      text-align: center;
+      height: 22px;
+      line-height: 22px
+    }
+
+    .op:hover:enabled {
+      border-color: var(--ac)
+    }
+
+    .op.sel {
+      border-color: var(--y)
+    }
+
+    .op.ok {
+      background: #14694c;
+      border-color: var(--ok)
+    }
+
+    .op.bad {
+      background: #7a2236;
+      border-color: var(--bad)
+    }
+
+    .fb {
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.5
+    }
+
+    .fb.g {
+      background: #14694c88
+    }
+
+    .fb.r {
+      background: #7a223688
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--ac), #6c5ce7);
+      color: #000;
+      font-weight: bold;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 8px
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid #3a4390;
+      background: #0d1130;
+      color: #fff;
+      font-size: 16px;
+      margin: 8px 0
+    }
+
+    .big {
+      font-size: 56px;
+      text-align: center;
+      margin: 0
+    }
+
+    small {
+      color: #9aa4e6
+    }
+  </style>
+</head>
+
+<body>
+  <div id="warn"></div>
+  <div id="wrap">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div id="hud" style="display:none"></div>
+    <div id="toast"></div>
+    <div class="ov" id="ov"></div>
+  </div>
+  <script>
+    /* ===== PENGATURAN ===== */
+    const CFG = { URL: 'https://script.google.com/macros/s/AKfycbxeaG1lZ_vvoPRctR16EQh_09V8OI8sydP9hO3V1Dqc_G27pBmJQgQkxrB4ixge1431kw/exec', PER: 10, MENIT: 5, MAXV: 3 };
+    const RN = ['Ruang Sirkuit', 'Ruang Kode', 'Ruang Sensor', 'Ruang Rakit', 'Ruang Project'];
+    /* ======================= */
+    const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const S = { nama: '', sesi: '', soal: [], stage: 0, idx: 0, scene: 'lobi', exam: false, done: false, skor: 0, streak: 0, viol: 0, fs: false, lock: 0 };
+    const api = d => fetch(CFG.URL, { method: 'POST', body: JSON.stringify(d) }).then(r => r.json());
+    const W = 960, H = 540, cv = $('cv'), g = cv.getContext('2d');
+    const P = { x: 480, y: 460, tx: null, ty: null, st: 0 }; const K = {};
+    function card(h) { $('ov').classList.remove('hide'); $('ov').innerHTML = '<div class="card">' + h + '</div>' }
+    function closeOv() { $('ov').classList.add('hide') }
+    let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600) }
+    function warn(m) { const w = $('warn'); w.textContent = m; w.classList.add('on'); setTimeout(() => w.classList.remove('on'), 3500) }
+    function hud() { $('hud').style.display = 'block'; $('hud').textContent = '👤 ' + S.nama + '   ⭐ ' + S.skor + (S.streak > 1 ? '   🔥x' + S.streak : '') }
+
+    /* ===== LOGIN ===== */
+    function login() {
+      card(`<h1>🤖 ROBO ACADEMY</h1><p style="text-align:center;margin:0">Asesmen Sumatif Robotika · Fase E (Kelas X)</p>
+<p class="big">🏫</p><small>Masukkan <b>nama asli (nama lengkap)</b> sesuai absen. Nama palsu tidak dihitung.</small>
+<input id="nm" maxlength="40" placeholder="Nama lengkap" autocomplete="off">
+<small>⚠️ Selama ujian: klik kanan dikunci, pindah tab/keluar layar penuh akan <b>dicatat</b>. ${CFG.MAXV} pelanggaran = ujian dihentikan.</small><br>
+<button class="btn" style="width:100%" onclick="mulai()">🚀 Masuk Dunia Robo</button>`)
+    }
+    async function mulai() {
+      const n = $('nm').value.trim().replace(/\s+/g, ' ');
+      if (n.length < 3 || !/^[A-Za-z .,'-]+$/.test(n)) { return toast('Tulis nama asli dengan huruf (min. 3 karakter)') }
+      S.nama = n; try { await document.documentElement.requestFullscreen(); S.fs = true } catch (e) { S.fs = false }
+      card('<h1>⏳</h1><p style="text-align:center">Memuat soal dari database…</p>');
+      try { const r = await fetch(CFG.URL).then(r => r.json()); S.soal = r.soal; if (!S.soal || !S.soal.length) throw 0 }
+      catch (e) { return card('<h3>😵 Gagal terhubung ke spreadsheet</h3><p>Periksa internet atau URL Web App pada CFG.URL.</p><button class="btn" onclick="mulai()">Coba lagi</button>') }
+      closeOv(); hud(); toast('Jalan ke pintu bercahaya ➜ Kelas XI RPL (WASD / sentuh layar)'); loop()
+    }
+
+    /* ===== DUNIA ===== */
+    const DOORS = [{ x: 70, l: 'Perpustakaan', c: '#8e6bd9', lock: 1 }, { x: 290, l: 'Kantin', c: '#ff9f43', lock: 1 }, { x: 510, l: 'Lab TSM', c: '#ee5253', lock: 1 }, { x: 730, l: 'Kelas XI RPL', c: '#00e0ff', go: 1 }];
+    let lastT = 0;
+    function av(x, y, col, name, st) {
+      const b = Math.sin(st) * 4;
+      g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x, y + 36, 20, 6, 0, 0, 7); g.fill();
+      g.fillStyle = '#2b3a67'; g.fillRect(x - 12, y + 14, 10, 22 + b / 2); g.fillRect(x + 2, y + 14, 10, 22 - b / 2);
+      g.fillStyle = col; g.fillRect(x - 16, y - 14, 32, 30); g.fillRect(x - 25, y - 12 + b, 9, 24); g.fillRect(x + 16, y - 12 - b, 9, 24);
+      g.fillStyle = '#ffd23f'; g.fillRect(x - 14, y - 40, 28, 26); g.fillStyle = '#111'; g.fillRect(x - 7, y - 30, 4, 6); g.fillRect(x + 3, y - 30, 4, 6); g.fillRect(x - 5, y - 19, 10, 2);
+      g.font = 'bold 13px Arial'; g.textAlign = 'center'; const n = name.length > 18 ? name.slice(0, 17) + '…' : name, w = g.measureText(n).width + 14;
+      g.fillStyle = '#000a'; g.fillRect(x - w / 2, y - 68, w, 20); g.fillStyle = '#fff'; g.fillText(n, x, y - 53)
+    }
+    function draw(t) {
+      for (let i = 0; i < 12; i++)for (let j = 0; j < 7; j++) { g.fillStyle = (i + j) % 2 ? '#2a3170' : '#252b63'; g.fillRect(i * 80, 170 + j * 80 - 0, 80, 80) }
+      g.fillStyle = '#3b2f85'; g.fillRect(0, 0, W, 170); g.fillStyle = '#4a3ca3'; g.fillRect(0, 160, W, 10);
+      g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center';
+      const pulse = .5 + .5 * Math.sin(t / 300);
+      if (S.scene === 'lobi') {
+        g.fillText('🤖 ROBO ACADEMY · SMK AL-INTISAB', W / 2, 36);
+        DOORS.forEach(d => {
+          g.fillStyle = '#111'; g.fillRect(d.x - 6, 54, 172, 116); g.save(); if (d.go) { g.shadowColor = d.c; g.shadowBlur = 14 + 16 * pulse }
+          g.fillStyle = d.lock ? '#3a3f6b' : d.c; g.globalAlpha = d.lock ? 1 : .55 + .3 * pulse; g.fillRect(d.x, 60, 160, 110); g.restore();
+          g.fillStyle = '#fff'; g.font = 'bold 17px Arial'; g.textAlign = 'center'; g.fillText(d.l, d.x + 80, 100); g.font = '32px Arial'; g.fillText(d.lock ? '🔒' : '💻', d.x + 80, 145)
+        });
+        g.font = 'bold 16px Arial'; g.fillStyle = '#ffd23f'; g.fillText('⬆ MASUK KELAS ⬆', 810, 200 + Math.sin(t / 200) * 6);
+        g.font = '34px Arial'; g.fillText('🪴', 40, 240); g.fillText('🪴', 920, 500); g.fillText('🤖', 400, 330); g.fillText('⚙️', 560, 400);
+      } else {
+        g.fillText('💻 KELAS XI RPL', W / 2, 32);
+        g.save(); g.shadowColor = '#00e0ff'; g.shadowBlur = 12 + 14 * pulse; g.fillStyle = '#0b3d2e'; g.fillRect(330, 56, 300, 100); g.restore();
+        g.strokeStyle = '#00e0ff'; g.lineWidth = 3; g.strokeRect(330, 56, 300, 100); g.fillStyle = '#2ee59d'; g.font = 'bold 22px Arial'; g.fillText('PAPAN SOAL', W / 2, 100);
+        g.font = '14px Arial'; g.fillStyle = '#fff'; g.fillText(S.sesi ? 'Dekati papan untuk mulai ujian' : 'Mencatat kehadiran…', W / 2, 132);
+        [[60, 230], [60, 330], [60, 430], [740, 230], [740, 330], [740, 430]].forEach(([x, y]) => { g.fillStyle = '#8a5a2b'; g.fillRect(x, y, 160, 44); g.fillStyle = '#5b3a1a'; g.fillRect(x, y + 44, 160, 6); g.font = '26px Arial'; g.fillText('💻', x + 40, y + 30); g.fillText('🤖', x + 120, y + 30) });
+      }
+      av(P.x, P.y, '#00bfff', S.nama || 'Siswa', P.st)
+    }
+    function update() {
+      let dx = (K.d || K.ArrowRight ? 1 : 0) - (K.a || K.ArrowLeft ? 1 : 0), dy = (K.s || K.ArrowDown ? 1 : 0) - (K.w || K.ArrowUp ? 1 : 0), mv = 0;
+      if (S.exam || S.done) { return }
+      if (dx || dy) { P.tx = null; const l = Math.hypot(dx, dy); P.x += dx / l * 4; P.y += dy / l * 4; mv = 1 }
+      else if (P.tx != null) { const ax = P.tx - P.x, ay = P.ty - P.y, l = Math.hypot(ax, ay); if (l > 5) { P.x += ax / l * 4; P.y += ay / l * 4; mv = 1 } else P.tx = null }
+      P.x = Math.max(30, Math.min(W - 30, P.x)); P.y = Math.max(185, Math.min(H - 40, P.y)); if (mv) P.st += .25;
+      if (P.y < 215) {
+        if (S.scene === 'lobi') {
+          const d = DOORS.find(d => P.x > d.x - 10 && P.x < d.x + 170);
+          if (d && d.go) masukKelas(); else if (d && Date.now() - lastT > 2500) { lastT = Date.now(); toast('🔒 Ruang ini bukan untuk ujianmu. Menuju Kelas XI RPL ➜') }
+        }
+        else if (S.sesi && P.x > 330 && P.x < 630) bagian()
+      }
+    }
+    let masuking = false;
+    async function masukKelas() {
+      if (masuking) return; masuking = true; S.scene = 'kelas'; P.x = 480; P.y = 470; P.tx = null;
+      if (!S.sesi) {
+        try { const r = await api({ aksi: 'masuk', nama: S.nama }); if (!r.sesi) throw 0; S.sesi = r.sesi; toast('✅ Kehadiranmu tercatat. Dekati PAPAN SOAL!') }
+        catch (e) { S.scene = 'lobi'; P.y = 300; toast('Gagal mencatat ke spreadsheet, coba masuk lagi') }
+      }
+      masuking = false
+    }
+    function loop(t) { update(); draw(t || 0); if (!S.done) requestAnimationFrame(loop) }
+    cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); P.tx = (e.clientX - r.left) * W / r.width; P.ty = Math.max(185, (e.clientY - r.top) * H / r.height) });
+
+    /* ===== UJIAN ===== */
+    let tm;
+    function bagian() {
+      if (S.exam) return; S.exam = true; S.q = S.soal.slice(S.stage * CFG.PER, (S.stage + 1) * CFG.PER); S.idx = 0; S.end = Date.now() + CFG.MENIT * 60000;
+      tm = setInterval(tick, 250); showQ()
+    }
+    function tick() {
+      const s = Math.max(0, Math.ceil((S.end - Date.now()) / 1000)), e = $('tm');
+      if (e) { e.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); e.style.color = s < 60 ? '#ff5c7a' : '#fff' }
+      if (s <= 0) { clearInterval(tm); S.lock = 1; akhirBagian(true) }
+    }
+    function showQ() {
+      const q = S.q[S.idx]; S.lock = 0;
+      card(`<div class="top"><b>🚪 ${RN[S.stage] || 'Ruang ' + (S.stage + 1)} · Soal ${S.idx + 1}/${S.q.length}</b><b id="tm">--:--</b></div>
+ <div class="bar"><i style="width:${S.idx / S.q.length * 100}%"></i></div>
+ <div class="story">📖 ${esc(q.cerita)} ${q.kat === 'HOTS' ? '<span class="chip">HOTS</span>' : ''}</div>
+ <h3 style="font-size:16px">${esc(q.tanya)}</h3>
+ ${q.opsi.map((o, i) => `<button class="op" onclick="pick(${i})"><b>${'ABCDE'[i]}</b><span>${esc(o)}</span></button>`).join('')}<div id="fb"></div>`); tick()
+    }
+    async function pick(i) {
+      if (S.lock) return; S.lock = 1; const q = S.q[S.idx], bs = [...document.querySelectorAll('.op')]; bs.forEach(b => b.disabled = true); bs[i].classList.add('sel');
+      let r; try { r = await api({ aksi: 'jawab', sesi: S.sesi, nama: S.nama, no: q.no, pilih: 'ABCDE'[i] }); if (r.error) throw 0 }
+      catch (e) { S.lock = 0; bs.forEach(b => b.disabled = false); bs[i].classList.remove('sel'); return toast('Koneksi gagal, pilih lagi') }
+      if (!S.exam) return;
+      bs.forEach(b => b.classList.remove('sel')); bs['ABCDE'.indexOf(r.kunci)].classList.add('ok');
+      let pts = 0; if (r.benar) { S.streak++; pts = 100 + (q.kat === 'HOTS' ? 50 : 0) + Math.min(S.streak - 1, 5) * 10; S.skor += pts } else { S.streak = 0; bs[i].classList.add('bad') } hud();
+      $('fb').innerHTML = `<div class="fb ${r.benar ? 'g' : 'r'}"><b>${r.benar ? '✅ Benar! +' + pts + ' poin' : '❌ Kurang tepat. Jawaban: ' + r.kunci}</b><br>💡 ${esc(r.penjelasan)}</div>
+ <button class="btn" onclick="nextQ()">${S.idx + 1 < S.q.length ? 'Lanjut ➜' : 'Selesai ruangan ✔'}</button>`
+    }
+    function nextQ() { if (!S.exam) return; S.idx++; if (S.idx >= S.q.length) { clearInterval(tm); akhirBagian(false) } else showQ() }
+    function akhirBagian(habis) {
+      S.exam = false; S.stage++; const last = S.stage * CFG.PER >= S.soal.length;
+      if (last) return selesai('Selesai');
+      card(`<h1>${habis ? '⏰ Waktu ruangan habis' : '🎉 Ruangan selesai!'}</h1><p class="big">🚪</p><p style="text-align:center">Skor sementara: <b>${S.skor}</b><br>Berikutnya: <b>${RN[S.stage] || 'Ruang ' + (S.stage + 1)}</b> (${CFG.MENIT} menit)</p>
+ <button class="btn" style="width:100%" onclick="S.exam=false;closeOv();bagian()">Masuk ruangan berikutnya ➜</button>`)
+    }
+    async function selesai(status) {
+      if (S.done) return; S.done = true; S.exam = false; clearInterval(tm); if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
+      card('<h1>⏳</h1><p style="text-align:center">Menyimpan hasil ke spreadsheet…</p>');
+      try { const r = await api({ aksi: 'selesai', sesi: S.sesi, nama: S.nama, status }); if (r.error) throw 0; hasil(r, status) }
+      catch (e) { card('<h3>⚠️ Hasil belum terkirim</h3><p>Jangan tutup halaman ini. Periksa internet lalu coba lagi.</p><button class="btn" onclick="S.done=false;selesai(\'' + status + '\')">Kirim ulang</button>') }
+    }
+    function hasil(r, st) {
+      const n = r.nilai, b = n >= 85 ? ['🏆', 'Robotik Master'] : n >= 70 ? ['⚙️', 'Engineer Handal'] : n >= 50 ? ['🔧', 'Teknisi Muda'] : ['🌱', 'Terus Berlatih'];
+      card(`<h1>${st === 'Selesai' ? 'Misi Selesai!' : 'Ujian Dihentikan'}</h1><p class="big">${b[0]}</p><h3 style="text-align:center">${b[1]}</h3>
+ <p style="text-align:center;font-size:42px;margin:4px;color:var(--ok)"><b>${n}</b></p>
+ <p style="text-align:center">Benar ${r.benar} · Salah ${r.salah} · Kosong ${r.kosong}<br>Poin game: ${S.skor}<br><small>${esc(S.nama)} · hasil sudah tersimpan. Kamu boleh menutup halaman.</small></p>`)
+    }
+
+    /* ===== PENGAMANAN ===== */
+    let lv = 0; function viol(j) {
+      if (!S.exam || S.done || Date.now() - lv < 1500) return; lv = Date.now(); S.viol++;
+      api({ aksi: 'langgar', sesi: S.sesi, nama: S.nama, jenis: j }).catch(() => { }); warn('⚠️ ' + j + '! Pelanggaran ' + S.viol + '/' + CFG.MAXV); if (S.viol >= CFG.MAXV) selesai('Dihentikan (pelanggaran)')
+    }
+    document.addEventListener('visibilitychange', () => document.hidden && viol('Pindah tab/jendela'));
+    window.addEventListener('blur', () => viol('Pindah tab/jendela'));
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.fs && S.exam) viol('Keluar layar penuh') });
+    ['contextmenu', 'copy', 'cut', 'paste', 'dragstart'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+    document.addEventListener('keydown', e => {
+      const k = e.key, lk = k.length === 1 ? k.toLowerCase() : k; K[lk] = 1;
+      if (k === 'F12' || k === 'PrintScreen' || (e.ctrlKey || e.metaKey) && ('cvxuspatnwa'.includes(lk) || (e.shiftKey && 'ijc'.includes(lk)))) { e.preventDefault(); if (S.exam) toast('Pintasan dikunci selama ujian') }
+      if (['ArrowUp', 'ArrowDown'].includes(k) && !S.exam) e.preventDefault()
+    });
+    document.addEventListener('keyup', e => { const k = e.key; K[k.length === 1 ? k.toLowerCase() : k] = 0 });
+    login();
+  </script>
+</body>
+
+</html>
