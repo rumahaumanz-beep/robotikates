@@ -282,7 +282,7 @@
   </div>
   <script>
     /* ===== PENGATURAN ===== */
-    const CFG = { URL: 'https://script.google.com/macros/s/AKfycbxeaG1lZ_vvoPRctR16EQh_09V8OI8sydP9hO3V1Dqc_G27pBmJQgQkxrB4ixge1431kw/exec', PER: 10, MENIT: 5, MAXV: 3 };
+    const CFG = { URL: 'https://script.google.com/macros/s/AKfycbwJ2vVm82UeGQt2r7qf0X8kgPglx7w8Kh_W96fw1VmWm2uuzG7K5LHShXpHP15qXSniJA/exec', PER: 10, MENIT: 5, MAXV: 3 };
     const RN = ['Ruang Sirkuit', 'Ruang Kode', 'Ruang Sensor', 'Ruang Rakit', 'Ruang Project'];
     /* ======================= */
     const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -311,7 +311,7 @@
       card('<h1>⏳</h1><p style="text-align:center">Memuat soal dari database…</p>');
       try { const r = await fetch(CFG.URL).then(r => r.json()); S.soal = r.soal; if (!S.soal || !S.soal.length) throw 0 }
       catch (e) { return card('<h3>😵 Gagal terhubung ke spreadsheet</h3><p>Periksa internet atau URL Web App pada CFG.URL.</p><button class="btn" onclick="mulai()">Coba lagi</button>') }
-      closeOv(); hud(); toast('Jalan ke pintu bercahaya ➜ Kelas XI RPL (WASD / sentuh layar)'); loop()
+      closeOv(); hud(); S.pid = Math.random().toString(36).slice(2, 8); beat(); setInterval(beat, 7000); toast('Jalan ke pintu bercahaya ➜ Kelas XI RPL (WASD / sentuh layar)'); loop()
     }
 
     /* ===== DUNIA ===== */
@@ -347,6 +347,7 @@
         g.font = '14px Arial'; g.fillStyle = '#fff'; g.fillText(S.sesi ? 'Dekati papan untuk mulai ujian' : 'Mencatat kehadiran…', W / 2, 132);
         [[60, 230], [60, 330], [60, 430], [740, 230], [740, 330], [740, 430]].forEach(([x, y]) => { g.fillStyle = '#8a5a2b'; g.fillRect(x, y, 160, 44); g.fillStyle = '#5b3a1a'; g.fillRect(x, y + 44, 160, 6); g.font = '26px Arial'; g.fillText('💻', x + 40, y + 30); g.fillText('🤖', x + 120, y + 30) });
       }
+      for (const k in OT) { const o = OT[k]; if (o.s !== S.scene) continue; const dd = Math.hypot(o.tx - o.cx, o.ty - o.cy); o.cx += (o.tx - o.cx) * .06; o.cy += (o.ty - o.cy) * .06; g.globalAlpha = .92; av(o.cx, o.cy, hc(o.n), o.n, dd > 4 ? t / 130 : 0); g.globalAlpha = 1 }
       av(P.x, P.y, '#00bfff', S.nama || 'Siswa', P.st)
     }
     function update() {
@@ -375,6 +376,16 @@
     function loop(t) { update(); draw(t || 0); if (!S.done) requestAnimationFrame(loop) }
     cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); P.tx = (e.clientX - r.left) * W / r.width; P.ty = Math.max(185, (e.clientY - r.top) * H / r.height) });
 
+    /* ===== TEMAN SEKELAS (kehadiran ringan, tiap 7 detik) ===== */
+    const OT = {}, hc = n => 'hsl(' + ([...n].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360) + ',70%,55%)';
+    async function beat() {
+      if (S.done) return;
+      try {
+        const r = await api({ aksi: 'hadir', pid: S.pid, nama: S.nama, x: Math.round(P.x), y: Math.round(P.y), scene: S.exam ? 'ujian' : S.scene, prog: S.stage * CFG.PER + (S.exam ? S.idx + 1 : 0), skor: S.skor, viol: S.viol });
+        const seen = {}; (r.p || []).slice(0, 30).forEach(o => { seen[o.id] = 1; const c = OT[o.id] || (OT[o.id] = { cx: o.x, cy: o.y }); c.n = o.n; c.tx = o.x; c.ty = o.y; c.s = o.s });
+        for (const k in OT) if (!seen[k]) delete OT[k]
+      } catch (e) { }
+    }
     /* ===== UJIAN ===== */
     let tm;
     function bagian() {
